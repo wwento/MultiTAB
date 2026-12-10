@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "multitabsmoke",
+  "version": "1.0.0",
+  "environment": "client",
+  "name": "MultiTAB integration tests",
+  "mixins": ["fabric-smoke.mixins.json"],
+  "depends": { "multitab": "*" }
+}

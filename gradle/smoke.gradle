@@ -1,0 +1,39 @@
+def smokeDir = layout.buildDirectory.dir('smoke-game')
+tasks.register('folderBenchmark', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'net.wwnpq.multitab.config.FolderBenchmark'
+    maxHeapSize = '512m'
+}
+def harness = tasks.register('smokeHarness', Jar) {
+    from(sourceSets.test.output) {
+        include 'net/wwnpq/multitab/test/**', 'local-proxy-test.p12'
+        include 'META-INF/mods.toml', 'smoke.mixins.json'
+    }
+    archiveBaseName = 'multitabsmoke'
+    manifest.attributes('MixinConfigs': 'smoke.mixins.json')
+    destinationDirectory = layout.buildDirectory.dir('smoke-harness')
+}
+def stage = tasks.register('stageSmoke', Sync) {
+    from tasks.named('jarJar')
+    from harness
+    into smokeDir.map { it.dir('mods') }
+}
+tasks.register('forgeSmoke', JavaExec) {
+    dependsOn stage
+    workingDir = smokeDir.get().asFile
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    // Load the proxy codecs from the bundled JARs so the smoke test catches packaging errors.
+    classpath = configurations.runtimeClasspath.filter { !it.name.startsWith('netty-handler-proxy-') && !it.name.startsWith('netty-codec-socks-') }
+    mainClass = 'net.minecraftforge.bootstrap.ForgeBootstrap'
+    args '--launchTarget', 'forge_userdev_client', '--gameDir', '.', '--version', '26.3', '--accessToken', 'offline', '--width', 'headless-test'
+    doFirst {
+        def config = new File(workingDir, 'config/fml.toml')
+        config.parentFile.mkdirs()
+        config.text = 'earlyWindowControl=false\nversionCheck=false\n'
+    }
+    systemProperty 'multitab.smoke.jar', tasks.named('jarJar').get().archiveFileName.get()
+    systemProperty 'java.awt.headless', 'true'
+    jvmArgs '--add-exports=jdk.naming.dns/com.sun.jndi.dns=java.naming'
+}

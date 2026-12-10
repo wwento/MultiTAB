@@ -1,0 +1,17 @@
+// Minecraft first loads en_us, then the exact regional code selected by the player.
+def variants = [
+    es_es: ['es_ar', 'es_cl', 'es_ec', 'es_mx', 'es_uy', 'es_ve'],
+    fr_fr: ['fr_ca', 'fr_ch'],
+    zh_tw: ['zh_hk']
+]
+def languages = new File(buildscript.sourceFile.parentFile.parentFile, 'src/main/resources/assets/multitab/lang')
+tasks.named('processResources') {
+    variants.each { source, regions ->
+        regions.each { region ->
+            from(new File(languages, "${source}.json")) {
+                into 'assets/multitab/lang'
+                rename { "${region}.json" }
+            }
+        }
+    }
+}

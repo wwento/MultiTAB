@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[66,67)"
+license="PolyForm-Noncommercial-1.0.0"
+clientSideOnly=true
+[[mods]]
+modId="multitab"
+version="${version}"
+displayName="MultiTAB"
+logoFile="assets/multitab/icon.png"
+description="Organize the multiplayer server list into folders and choose a proxy for each server."
+[[dependencies.multitab]]
+modId="minecraft"
+mandatory=true
+versionRange="[26.3]"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.multitab]]
+modId="forge"
+mandatory=true
+versionRange="[66.1.11,67)"
+ordering="NONE"
+side="CLIENT"

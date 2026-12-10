@@ -1,0 +1,37 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '7.0.41'
+    id 'net.minecraftforge.jarjar' version '0.2.3'
+}
+apply from: 'gradle/common.gradle'
+base.archivesName = 'multitab-forge-26.3'
+
+minecraft {
+    runs.register('client') {
+        workingDir = layout.projectDirectory.dir('run')
+        args '--mixin.config=multitab.mixins.json'
+    }
+}
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+jarJar.register()
+dependencies {
+    implementation minecraft.dependency('net.minecraftforge:forge:26.3-66.1.11')
+    ['netty-handler-proxy', 'netty-codec-socks'].each { artifact ->
+        def coordinate = "io.netty:${artifact}:4.2.16.Final"
+        implementation(coordinate) { transitive = false }
+        jarJar(coordinate) { transitive = false }
+    }
+}
+tasks.named('jar') {
+    archiveClassifier = 'slim'
+    manifest.attributes('MixinConfigs': 'multitab.mixins.json')
+}
+tasks.named('jarJar') { archiveClassifier = null }
+tasks.named('assemble') { dependsOn tasks.named('jarJar') }
+apply from: 'gradle/smoke.gradle'
+apply from: 'gradle/locale-variants.gradle'

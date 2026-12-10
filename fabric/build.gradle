@@ -1,0 +1,33 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.18.2'
+}
+
+apply from: '../gradle/common.gradle'
+base.archivesName = 'multitab-fabric-26.3'
+
+repositories { mavenCentral() }
+dependencies {
+    minecraft 'com.mojang:minecraft:26.3'
+    implementation "net.fabricmc:fabric-loader:${providers.gradleProperty('fabricLoaderVersion').getOrElse('0.19.5')}"
+    for (artifact in ['netty-handler-proxy', 'netty-codec-socks']) {
+        def library = "io.netty:${artifact}:4.2.16.Final"
+        implementation(library) { transitive = false }
+        include(library) { transitive = false }
+    }
+}
+
+def sharedClient = objects.sourceDirectorySet('sharedClient', 'Shared client code')
+sharedClient.srcDir '../src/main/java'
+sharedClient.exclude 'net/wwnpq/multitab/MultiTab.java', 'net/wwnpq/multitab/platform/PlatformStatus.java'
+
+sourceSets {
+    main.java.source(sharedClient)
+    main.resources.srcDir '../src/main/resources'
+    main.resources.exclude 'META-INF/mods.toml'
+    test.java.srcDir '../src/test/java'
+    test.java.exclude '**/HeadlessMain.java'
+    test.resources.srcDir '../src/test/resources'
+    test.resources.exclude 'META-INF/mods.toml', 'smoke.mixins.json'
+}
+apply from: 'smoke.gradle'
+apply from: '../gradle/locale-variants.gradle'

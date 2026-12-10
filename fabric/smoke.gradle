@@ -1,0 +1,30 @@
+repositories {
+    maven { url = 'https://maven.minecraftforge.net/'; content { includeGroup 'net.minecraftforge' } }
+}
+dependencies { testImplementation 'net.minecraftforge:unsafe:0.9.2' }
+
+def smokeDir = layout.buildDirectory.dir('smoke-game')
+def harness = tasks.register('smokeHarness', Jar) {
+    from(sourceSets.test.output) {
+        include 'net/wwnpq/multitab/test/**', 'local-proxy-test.p12'
+        include 'fabric.mod.json', 'fabric-smoke.mixins.json'
+    }
+    archiveBaseName = 'multitabsmoke'
+    destinationDirectory = layout.buildDirectory.dir('smoke-harness')
+}
+def stage = tasks.register('stageSmoke', Sync) {
+    from tasks.named('jar')
+    from harness
+    into smokeDir.map { it.dir('mods') }
+}
+tasks.register('fabricSmoke', JavaExec) {
+    dependsOn stage
+    workingDir = smokeDir.get().asFile
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    // Load the proxy codecs from the bundled JARs so the smoke test catches packaging errors.
+    classpath = configurations.testRuntimeClasspath.filter { !it.name.startsWith('netty-handler-proxy-') && !it.name.startsWith('netty-codec-socks-') }
+    mainClass = 'net.fabricmc.loader.impl.launch.knot.KnotClient'
+    args '--gameDir', '.', '--version', '26.3', '--accessToken', 'offline'
+    systemProperty 'multitab.smoke.jar', tasks.named('jar').get().archiveFileName.get()
+    systemProperty 'java.awt.headless', 'true'
+}

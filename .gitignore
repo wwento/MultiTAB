@@ -1,0 +1,25 @@
+# Gradle and local game runs
+.gradle/
+build/
+run/
+logs/
+crash-reports/
+
+# Local Minecraft data
+config/*.json
+servers.dat
+servers.dat_old
+
+# IDE files
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+bin/
+*.launch
+.settings/
+.metadata/
+.classpath
+.project
+eclipse/
