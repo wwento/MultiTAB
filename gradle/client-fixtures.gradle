@@ -1,0 +1,22 @@
+def sharedTests = project.sharedTestDir
+if (minecraftVersion == '26.2') {
+    // Three client fixtures exercise APIs whose signatures changed in 26.3.
+    def fixtures = ['**/WidgetDrawing.java', '**/ClientAssetChecks.java', '**/ClientLanguages.java']
+    def adaptFixtures = tasks.register('prepareClientFixtures', Sync) {
+        from(sharedTests) { include fixtures }
+        into layout.buildDirectory.dir('generated/client-fixtures')
+        filter { String line ->
+            line.replace('com.mojang.renderpearl.api.pipeline.RenderPipeline', 'com.mojang.blaze3d.pipeline.RenderPipeline')
+                .replace('vanilla.fullResources()', 'vanilla')
+                .replace('new LanguageManager(client.mc,', 'new LanguageManager(')
+        }
+    }
+    def tests = objects.sourceDirectorySet('sharedTests', 'Shared tests')
+    tests.srcDir sharedTests
+    tests.exclude fixtures
+    tests.exclude(sourceSets.test.java.excludes)
+    sourceSets.test.java.source(tests)
+    sourceSets.test.java.srcDir(adaptFixtures)
+} else {
+    sourceSets.test.java.srcDir sharedTests
+}

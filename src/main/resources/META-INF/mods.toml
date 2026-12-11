@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[66,67)"
+loaderVersion="${loaderRange}"
 license="PolyForm-Noncommercial-1.0.0"
 clientSideOnly=true
 [[mods]]
@@ -11,12 +11,12 @@ description="Organize the multiplayer server list into folders and choose a prox
 [[dependencies.multitab]]
 modId="minecraft"
 mandatory=true
-versionRange="[26.3]"
+versionRange="[${minecraftVersion}]"
 ordering="NONE"
 side="CLIENT"
 [[dependencies.multitab]]
 modId="forge"
 mandatory=true
-versionRange="[66.1.11,67)"
+versionRange="${forgeRange}"
 ordering="NONE"
 side="CLIENT"

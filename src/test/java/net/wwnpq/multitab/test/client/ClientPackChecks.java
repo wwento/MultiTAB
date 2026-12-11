@@ -11,15 +11,17 @@ import net.minecraft.world.level.validation.DirectoryValidator;
 
 import java.nio.file.Files;
 import java.util.List;
+import java.util.function.Consumer;
 
-public final class FabricClientResources {
-    public static void checkMultiplayerLabels() throws Exception {
+public final class ClientPackChecks {
+    public static void checkMultiplayerLabels(Consumer<PackRepository> registerPacks) throws Exception {
         var fixture = new ClientFixture();
         var assets = Files.createDirectory(fixture.dir.toPath().resolve("assets"));
         // A headless game has no downloaded vanilla language index.
         Files.writeString(assets.resolve("pack.mcmeta"),
                 "{\"language\":{\"ru_ru\":{\"region\":\"RU\",\"name\":\"Russian\",\"bidirectional\":false}}}");
         var packs = new PackRepository(new ClientPackSource(assets, new DirectoryValidator(path -> false)));
+        registerPacks.accept(packs);
         packs.reload();
         packs.setSelected(List.of());
         try (var resources = new MultiPackResourceManager(PackType.CLIENT_RESOURCES, packs.openAllSelected())) {

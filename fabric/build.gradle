@@ -33,26 +33,12 @@ dependencies {
     }
 }
 def modMetadata = [version: project.version.toString(), minecraftVersion: minecraftVersion]
-def gameJars = loom.namedMinecraftJars
 tasks.named('processResources') {
     inputs.property('minecraftVersion', minecraftVersion)
     filesMatching('fabric.mod.json') { expand(modMetadata) }
-    inputs.files(gameJars).withPropertyName('minecraftAssets').withPathSensitivity(PathSensitivity.NONE)
-    filesMatching('assets/multitab/icons.txt') {
-        def textures = [] as Set
-        gameJars.each { jar ->
-            new java.util.zip.ZipFile(jar).withCloseable { zip ->
-                zip.entries().each { entry ->
-                    if (entry.name.startsWith('assets/minecraft/textures/item/')) textures.add(entry.name)
-                }
-            }
-        }
-        filter { String line ->
-            def sprite = line.tokenize().last()
-            textures.contains("assets/minecraft/textures/item/${sprite}.png".toString()) ? line : null
-        }
-    }
 }
+ext.iconGameJars = loom.namedMinecraftJars
+apply from: '../gradle/item-icons.gradle'
 
 def sharedClient = objects.sourceDirectorySet('sharedClient', 'Shared client code')
 sharedClient.srcDir '../src/main/java'
@@ -66,26 +52,7 @@ sourceSets {
     test.resources.srcDir '../src/test/resources'
     test.resources.exclude 'META-INF/mods.toml', 'smoke.mixins.json'
 }
-def sharedTests = fileTree('../src/test/java')
-if (minecraftVersion == '26.2') {
-    // Three client fixtures exercise APIs whose signatures changed in 26.3.
-    def fixtures = ['**/WidgetDrawing.java', '**/ClientAssetChecks.java', '**/ClientLanguages.java']
-    def adaptFixtures = tasks.register('prepareClientFixtures', Sync) {
-        from(sharedTests) { include fixtures }
-        into layout.buildDirectory.dir('generated/client-fixtures')
-        filter { String line ->
-            line.replace('com.mojang.renderpearl.api.pipeline.RenderPipeline', 'com.mojang.blaze3d.pipeline.RenderPipeline')
-                .replace('vanilla.fullResources()', 'vanilla')
-                .replace('new LanguageManager(client.mc,', 'new LanguageManager(')
-        }
-    }
-    def tests = objects.sourceDirectorySet('sharedTests', 'Shared tests')
-    tests.srcDir '../src/test/java'
-    tests.exclude fixtures
-    sourceSets.test.java.source(tests)
-    sourceSets.test.java.srcDir(adaptFixtures)
-} else {
-    sourceSets.test.java.srcDir '../src/test/java'
-}
+ext.sharedTestDir = file('../src/test/java')
+apply from: '../gradle/client-fixtures.gradle'
 apply from: 'smoke.gradle'
 apply from: '../gradle/locale-variants.gradle'

@@ -6,7 +6,7 @@ Download the JAR for your Minecraft version and loader from [Releases](https://g
 
 | Minecraft Java Edition | Fabric Loader | Forge |
 | --- | --- | --- |
-| 26.2 | 0.19.5 or newer | — |
+| 26.2 | 0.19.5 or newer | 65.1.7 or newer in 65.x |
 | 26.3 | 0.19.5 or newer | 66.1.11 or newer in 66.x |
 
 ## Server folders

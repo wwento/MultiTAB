@@ -27,7 +27,7 @@ tasks.register('forgeSmoke', JavaExec) {
     // Load the proxy codecs from the bundled JARs so the smoke test catches packaging errors.
     classpath = configurations.runtimeClasspath.filter { !it.name.startsWith('netty-handler-proxy-') && !it.name.startsWith('netty-codec-socks-') }
     mainClass = 'net.minecraftforge.bootstrap.ForgeBootstrap'
-    args '--launchTarget', 'forge_userdev_client', '--gameDir', '.', '--version', '26.3', '--accessToken', 'offline', '--width', 'headless-test'
+    args '--launchTarget', 'forge_userdev_client', '--gameDir', '.', '--version', minecraftVersion, '--accessToken', 'offline', '--width', 'headless-test'
     doFirst {
         def config = new File(workingDir, 'config/fml.toml')
         config.parentFile.mkdirs()

@@ -1,0 +1,19 @@
+def gameJars = project.iconGameJars
+tasks.named('processResources') {
+    inputs.files(gameJars).withPropertyName('minecraftAssets').withPathSensitivity(PathSensitivity.NONE)
+    filesMatching('assets/multitab/icons.txt') {
+        def textures = [] as Set
+        gameJars.each { jar ->
+            new java.util.zip.ZipFile(jar).withCloseable { zip ->
+                zip.entries().each { entry ->
+                    if (entry.name.startsWith('assets/minecraft/textures/item/')) textures.add(entry.name)
+                }
+            }
+        }
+        if (textures.isEmpty()) throw new GradleException("The Minecraft item textures are missing from the build classpath")
+        filter { String line ->
+            def sprite = line.tokenize().last()
+            textures.contains("assets/minecraft/textures/item/${sprite}.png".toString()) ? line : null
+        }
+    }
+}

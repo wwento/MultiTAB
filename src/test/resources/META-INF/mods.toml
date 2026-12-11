@@ -1,5 +1,5 @@
 modLoader="lowcodefml"
-loaderVersion="[66,67)"
+loaderVersion="${loaderRange}"
 license="All Rights Reserved"
 [[mods]]
 modId="multitabsmoke"
