@@ -24,7 +24,7 @@ tasks.register('fabricSmoke', JavaExec) {
     // Load the proxy codecs from the bundled JARs so the smoke test catches packaging errors.
     classpath = configurations.testRuntimeClasspath.filter { !it.name.startsWith('netty-handler-proxy-') && !it.name.startsWith('netty-codec-socks-') }
     mainClass = 'net.fabricmc.loader.impl.launch.knot.KnotClient'
-    args '--gameDir', '.', '--version', '26.3', '--accessToken', 'offline'
+    args '--gameDir', '.', '--version', minecraftVersion, '--accessToken', 'offline'
     systemProperty 'multitab.smoke.jar', tasks.named('jar').get().archiveFileName.get()
     systemProperty 'java.awt.headless', 'true'
 }

@@ -4,6 +4,8 @@ import static net.wwnpq.multitab.test.LocalNetwork.*;
 import static net.wwnpq.multitab.test.client.ClientFixture.*;
 import static net.wwnpq.multitab.test.client.Smoke.check;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.*;
 import net.minecraft.client.gui.*;
 import net.minecraft.client.gui.components.*;
@@ -308,6 +310,46 @@ final class MultiplayerScreenChecks {
         join.resize(360, 240);
     }
 
+    private void checkServerOrder(JoinMultiplayerScreen join) throws Exception {
+        var folder = new ServerFolder(UUID.randomUUID().toString(), "Order", "book", "", false);
+        MultiplayerState.store().update(config -> config.put(folder));
+        var a = new ServerData("A", "a.invalid", ServerData.Type.OTHER);
+        var b = new ServerData("B", "b.invalid", ServerData.Type.OTHER);
+        var c = new ServerData("C", "c.invalid", ServerData.Type.OTHER);
+        var servers = join.getServers();
+        ServerAssignment.of(a).tabsAssign(folder.id(), "");
+        ServerAssignment.of(c).tabsAssign(folder.id(), "");
+        for (var data : List.of(a, b, c)) servers.add(data, false);
+        var list = ((DirectoryView) join).tabsList();
+        list.updateOnlineServers(servers);
+        join.resize(360, 240);
+        var down = new net.minecraft.client.input.KeyEvent(InputConstants.KEY_DOWN, 0, InputConstants.MOD_SHIFT);
+        var first = (ServerSelectionList.OnlineServerEntry) list.children().getFirst();
+        list.setSelected(first);
+        check(first.keyPressed(down), "Shift+Down moves a server in All");
+        press(join, "Order (2)");
+        press(join, MultiTabText.tr("all").getString());
+        var displayed = (ServerSelectionList.OnlineServerEntry) list.children().getFirst();
+        check(displayed.getServerData() == b, "All keeps its new order after switching tabs");
+
+        press(join, "Order (2)");
+        first = (ServerSelectionList.OnlineServerEntry) list.children().getFirst();
+        list.setSelected(first);
+        check(first.keyPressed(down), "Shift+Down moves a server in a folder");
+        check(list.getSelected() == list.children().get(1) && list.getSelected() == first,
+                "moved folder row stays selected");
+        var disk = new ServerList(fixture.mc);
+        disk.load();
+        check(List.of(disk.get(0).name, disk.get(1).name, disk.get(2).name).equals(List.of("B", "C", "A")),
+                "folder move preserves the hidden server's position on disk");
+        press(join, MultiTabText.tr("all").getString());
+        for (var data : List.of(a, b, c)) servers.remove(data);
+        servers.save();
+        MultiplayerState.store().update(config -> config.deleteFolder(folder.id()));
+        list.updateOnlineServers(servers);
+        join.resize(360, 240);
+    }
+
     void run() throws Exception {
         var join = new JoinMultiplayerScreen(null);
         fixture.gui.setScreen(join);
@@ -330,6 +372,7 @@ final class MultiplayerScreenChecks {
         }
         useBundledLabels("ru_ru");
         join.resize(360, 240);
+        checkServerOrder(join);
         checkFolderPages(join);
         press(join, MultiTabText.tr("proxies").getString());
         check(

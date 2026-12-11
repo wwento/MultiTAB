@@ -3,16 +3,54 @@ plugins {
 }
 
 apply from: '../gradle/common.gradle'
-base.archivesName = 'multitab-fabric-26.3'
+ext.minecraftVersion = providers.gradleProperty('minecraftVersion').getOrElse('26.3')
+def loaderVersion = providers.gradleProperty('fabricLoaderVersion').getOrElse('0.19.5')
+def nettyVersions = ['26.2': '4.2.15.Final', '26.3': '4.2.16.Final']
+def resourceModules = [
+    '26.2': ['fabric-api-base': '2.0.5+ece063239e', 'fabric-resource-loader-v1': '2.0.14+ae00412c9e'],
+    '26.3': ['fabric-api-base': '2.1.1+83db0abb5d', 'fabric-resource-loader-v1': '3.1.3+67333dbc5d']
+]
+if (!nettyVersions.containsKey(minecraftVersion)) {
+    throw new GradleException("Unsupported Minecraft version: ${minecraftVersion}")
+}
+if (minecraftVersion != '26.3') {
+    layout.buildDirectory.set(layout.projectDirectory.dir("build/${minecraftVersion}"))
+}
+base.archivesName = "multitab-fabric-${minecraftVersion}"
+tasks.named('jar') { inputs.property('fabricLoaderVersion', loaderVersion) }
 
 repositories { mavenCentral() }
 dependencies {
-    minecraft 'com.mojang:minecraft:26.3'
-    implementation "net.fabricmc:fabric-loader:${providers.gradleProperty('fabricLoaderVersion').getOrElse('0.19.5')}"
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    implementation "net.fabricmc:fabric-loader:${loaderVersion}"
+    resourceModules[minecraftVersion].each { module, version ->
+        include("net.fabricmc.fabric-api:${module}:${version}") { transitive = false }
+    }
     for (artifact in ['netty-handler-proxy', 'netty-codec-socks']) {
-        def library = "io.netty:${artifact}:4.2.16.Final"
+        def library = "io.netty:${artifact}:${nettyVersions[minecraftVersion]}"
         implementation(library) { transitive = false }
         include(library) { transitive = false }
+    }
+}
+def modMetadata = [version: project.version.toString(), minecraftVersion: minecraftVersion]
+def gameJars = loom.namedMinecraftJars
+tasks.named('processResources') {
+    inputs.property('minecraftVersion', minecraftVersion)
+    filesMatching('fabric.mod.json') { expand(modMetadata) }
+    inputs.files(gameJars).withPropertyName('minecraftAssets').withPathSensitivity(PathSensitivity.NONE)
+    filesMatching('assets/multitab/icons.txt') {
+        def textures = [] as Set
+        gameJars.each { jar ->
+            new java.util.zip.ZipFile(jar).withCloseable { zip ->
+                zip.entries().each { entry ->
+                    if (entry.name.startsWith('assets/minecraft/textures/item/')) textures.add(entry.name)
+                }
+            }
+        }
+        filter { String line ->
+            def sprite = line.tokenize().last()
+            textures.contains("assets/minecraft/textures/item/${sprite}.png".toString()) ? line : null
+        }
     }
 }
 
@@ -24,10 +62,30 @@ sourceSets {
     main.java.source(sharedClient)
     main.resources.srcDir '../src/main/resources'
     main.resources.exclude 'META-INF/mods.toml'
-    test.java.srcDir '../src/test/java'
     test.java.exclude '**/HeadlessMain.java'
     test.resources.srcDir '../src/test/resources'
     test.resources.exclude 'META-INF/mods.toml', 'smoke.mixins.json'
+}
+def sharedTests = fileTree('../src/test/java')
+if (minecraftVersion == '26.2') {
+    // Three client fixtures exercise APIs whose signatures changed in 26.3.
+    def fixtures = ['**/WidgetDrawing.java', '**/ClientAssetChecks.java', '**/ClientLanguages.java']
+    def adaptFixtures = tasks.register('prepareClientFixtures', Sync) {
+        from(sharedTests) { include fixtures }
+        into layout.buildDirectory.dir('generated/client-fixtures')
+        filter { String line ->
+            line.replace('com.mojang.renderpearl.api.pipeline.RenderPipeline', 'com.mojang.blaze3d.pipeline.RenderPipeline')
+                .replace('vanilla.fullResources()', 'vanilla')
+                .replace('new LanguageManager(client.mc,', 'new LanguageManager(')
+        }
+    }
+    def tests = objects.sourceDirectorySet('sharedTests', 'Shared tests')
+    tests.srcDir '../src/test/java'
+    tests.exclude fixtures
+    sourceSets.test.java.source(tests)
+    sourceSets.test.java.srcDir(adaptFixtures)
+} else {
+    sourceSets.test.java.srcDir '../src/test/java'
 }
 apply from: 'smoke.gradle'
 apply from: '../gradle/locale-variants.gradle'

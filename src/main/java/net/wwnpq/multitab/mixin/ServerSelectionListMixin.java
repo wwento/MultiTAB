@@ -1,6 +1,7 @@
 package net.wwnpq.multitab.mixin;
 
 import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
+import net.minecraft.client.multiplayer.ServerList;
 import net.wwnpq.multitab.gui.FilteredList;
 import net.wwnpq.multitab.multiplayer.MultiplayerState;
 import net.wwnpq.multitab.multiplayer.ServerAssignment;
@@ -8,6 +9,7 @@ import net.wwnpq.multitab.multiplayer.ServerAssignment;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 
+import java.util.Collections;
 import java.util.List;
 
 @Mixin(ServerSelectionList.class)
@@ -26,6 +28,14 @@ abstract class ServerSelectionListMixin implements FilteredList {
     }
 
     @Shadow @Final private List<ServerSelectionList.OnlineServerEntry> onlineServers;
+
+    public void tabsSwap(ServerList servers, ServerSelectionList.OnlineServerEntry from,
+                         ServerSelectionList.OnlineServerEntry to) {
+        int a = onlineServers.indexOf(from), b = onlineServers.indexOf(to);
+        servers.swap(a, b);
+        // Vanilla swaps the visible rows. Switching tabs rebuilds them from this list.
+        Collections.swap(onlineServers, a, b);
+    }
 
     @Redirect(
             method = "refreshEntries",

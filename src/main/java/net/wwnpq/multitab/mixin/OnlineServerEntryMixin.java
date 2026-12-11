@@ -4,6 +4,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.multiplayer.*;
 import net.minecraft.client.multiplayer.*;
 import net.wwnpq.multitab.gui.DirectoryView;
+import net.wwnpq.multitab.gui.FilteredList;
 import net.wwnpq.multitab.multiplayer.MultiplayerState;
 
 import org.spongepowered.asm.mixin.*;
@@ -61,27 +62,14 @@ abstract class OnlineServerEntryMixin {
                             target = "Lnet/minecraft/client/multiplayer/ServerList;size()I"))
     private int tabs$size(ServerList servers) {
         if (MultiplayerState.selectedFolderId.isEmpty()) return servers.size();
-        return ((net.wwnpq.multitab.gui.FilteredList) tabs$view().tabsList()).tabsOnlineCount();
+        return ((FilteredList) tabs$view().tabsList()).tabsOnlineCount();
     }
 
-    @Inject(method = "swap", at = @At("HEAD"), cancellable = true)
-    private void tabs$swap(int from, int to, CallbackInfo ci) {
-        if (MultiplayerState.selectedFolderId.isEmpty()) return;
-        ci.cancel();
+    @Redirect(method = "swap", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/multiplayer/ServerList;swap(II)V"))
+    private void tabs$swap(ServerList servers, int from, int to) {
         var list = tabs$view().tabsList();
-        if (to < 0
-                || to >= list.children().size()
-                || !(list.children().get(to)
-                        instanceof ServerSelectionList.OnlineServerEntry other)) return;
-        var servers = screen.getServers();
-        int a = -1, b = -1;
-        for (int i = 0; i < servers.size(); i++) {
-            if (servers.get(i) == serverData) a = i;
-            if (servers.get(i) == other.getServerData()) b = i;
-        }
-        if (a >= 0 && b >= 0) {
-            servers.swap(a, b);
-            list.updateOnlineServers(servers);
-        }
+        ((FilteredList) list).tabsSwap(servers, (ServerSelectionList.OnlineServerEntry) list.children().get(from),
+                (ServerSelectionList.OnlineServerEntry) list.children().get(to));
     }
 }

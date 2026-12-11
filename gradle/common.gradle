@@ -1,5 +1,5 @@
 group = 'net.wwnpq'
-version = '1.5.6'
+version = '1.5.7'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 dependencies {
@@ -17,5 +17,5 @@ def modVersion = project.version.toString()
 tasks.named('processResources') {
     from(licenseFile)
     inputs.property('modVersion', modVersion)
-    filesMatching(['META-INF/mods.toml', 'fabric.mod.json']) { expand(version: modVersion) }
+    filesMatching('META-INF/mods.toml') { expand(version: modVersion) }
 }

@@ -31,7 +31,7 @@ import java.util.*;
 abstract class JoinMultiplayerScreenMixin extends Screen implements DirectoryView {
     @Shadow protected ServerSelectionList serverSelectionList;
     @Shadow private ServerList servers;
-    @Shadow private Button joinButton;
+    @Shadow(aliases = "selectButton") private Button joinButton;
     @Shadow private ServerData editingServer;
 
     @Shadow

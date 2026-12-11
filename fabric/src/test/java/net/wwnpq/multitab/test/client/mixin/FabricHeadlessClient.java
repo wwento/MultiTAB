@@ -2,6 +2,7 @@ package net.wwnpq.multitab.test.client.mixin;
 
 import net.fabricmc.loader.impl.game.minecraft.Hooks;
 import net.minecraft.client.main.Main;
+import net.wwnpq.multitab.test.client.FabricClientResources;
 import net.wwnpq.multitab.test.client.Smoke;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,6 +17,8 @@ abstract class FabricHeadlessClient {
     private static void runTests(String[] args, CallbackInfo callback) throws Exception {
         Hooks.startClient(new File("."), null);
         Smoke.main(args);
+        FabricClientResources.checkMultiplayerLabels();
+        System.out.println("MULTITAB_FABRIC_RESOURCES_OK");
         callback.cancel();
     }
 }

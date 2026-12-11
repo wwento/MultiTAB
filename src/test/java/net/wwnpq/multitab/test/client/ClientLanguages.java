@@ -16,6 +16,10 @@ import java.nio.file.*;
 import java.util.*;
 
 final class ClientLanguages {
+    static LanguageManager manager(ClientFixture client) {
+        return new LanguageManager(client.mc, "en_us", language -> {});
+    }
+
     static void run(ClientFixture client) throws Exception {
         Map<String, String> labels =
                 new HashMap<>(
@@ -61,7 +65,7 @@ final class ClientLanguages {
                                 List.of(
                                         new PathPackResources(location, vanilla),
                                         new PathPackResources(location, zip.getPath("/"))))) {
-            var manager = new LanguageManager(client.mc, "en_us", language -> {});
+            var manager = manager(client);
             for (var entry : labels.entrySet()) {
                 manager.setSelected(entry.getKey());
                 manager.onResourceManagerReload(resources);

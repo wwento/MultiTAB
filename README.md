@@ -2,7 +2,12 @@
 
 MultiTAB adds folder tabs to Minecraft's multiplayer screen. You can also save a proxy profile on a server entry. Both the server-list ping and the game connection use that profile.
 
-Install on the client for **Minecraft Java Edition 26.3** (Java 25). Supports **Fabric Loader 0.19.5+** and **Forge 66.x** starting with **66.1.11**.
+Download the JAR for your Minecraft version and loader from [Releases](https://github.com/wwento/MultiTAB/releases/latest) and put it in your client's `mods` folder. All builds use Java 25.
+
+| Minecraft Java Edition | Fabric Loader | Forge |
+| --- | --- | --- |
+| 26.2 | 0.19.5 or newer | — |
+| 26.3 | 0.19.5 or newer | 66.1.11 or newer in 66.x |
 
 ## Server folders
 

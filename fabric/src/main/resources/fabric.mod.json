@@ -9,5 +9,5 @@
   "environment": "client",
   "entrypoints": { "client": ["net.wwnpq.multitab.MultiTab"] },
   "mixins": ["multitab.mixins.json"],
-  "depends": { "fabricloader": ">=0.19.5", "minecraft": "26.3", "java": ">=25" }
+  "depends": { "fabricloader": ">=0.19.5", "fabric-resource-loader-v1": "*", "minecraft": "${minecraftVersion}", "java": ">=25" }
 }
